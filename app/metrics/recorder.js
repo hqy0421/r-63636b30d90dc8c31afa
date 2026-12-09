@@ -71,6 +71,7 @@ export class FrameRecorder {
 }
 
 export function resourceTimings() {
+  if (typeof performance === 'undefined' || typeof location === 'undefined') return [];
   return performance.getEntriesByType('resource')
     .filter(entry => new URL(entry.name).origin === location.origin)
     .map(entry => ({
@@ -84,13 +85,18 @@ export function resourceTimings() {
 }
 
 export function environmentInfo() {
-  const navigation = performance.getEntriesByType('navigation')[0];
+  const navigation = typeof performance !== 'undefined'
+    ? performance.getEntriesByType('navigation')[0]
+    : undefined;
+  const hasWindow = typeof window !== 'undefined';
   return {
-    agent: navigator.userAgent,
-    devicePixelRatio: window.devicePixelRatio,
-    window: { width: innerWidth, height: innerHeight },
-    language: navigator.language,
-    timeOrigin: performance.timeOrigin,
+    agent: typeof navigator !== 'undefined' ? navigator.userAgent : 'node',
+    devicePixelRatio: hasWindow ? window.devicePixelRatio : 1,
+    window: hasWindow
+      ? { width: window.innerWidth, height: window.innerHeight }
+      : { width: null, height: null },
+    language: typeof navigator !== 'undefined' ? navigator.language : 'en',
+    timeOrigin: typeof performance !== 'undefined' ? performance.timeOrigin : 0,
     navigation: navigation ? {
       domInteractive: navigation.domInteractive,
       responseEnd: navigation.responseEnd,

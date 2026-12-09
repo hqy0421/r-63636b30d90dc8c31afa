@@ -96,6 +96,7 @@ export class ReadingInstruments {
       frames: field('frames').valueAsNumber,
       maxNodes: field('max-nodes').valueAsNumber,
       frameMs: field('frame-ms').valueAsNumber,
+      stationMs: field('station-ms') ? field('station-ms').valueAsNumber : undefined,
     };
   }
 
@@ -146,13 +147,28 @@ export class ReadingInstruments {
     const table = document.createElement('dl');
     table.className = 'facts';
     const nodes = station.readings.map(reading => reading.nodes);
-    facts(table, [
+    const stability = station.stability;
+    const pairs = [
       ['Arrival', ms(station.move.elapsed)],
       ['Frame p95', ms(station.timing.intervals.p95)],
       ['Peak nodes', nodes.length ? Math.max(...nodes) : '—'],
+      ['Stable frames', stability ? stability.stableFrames + ' / ' + stability.requiredFrames : String(station.readings.length)],
       ['Observations', station.readings.length],
-    ]);
+    ];
+    if (stability) {
+      pairs.push(['Viewport resets', String(stability.resets)]);
+      pairs.push(['Settle time', stability.elapsedMs + ' ms']);
+    }
+    facts(table, pairs);
     info.append(description, table);
+    if (stability && stability.changes.length) {
+      const changes = document.createElement('p');
+      changes.className = 'hint';
+      changes.textContent = 'Restarted after: ' + stability.changes
+        .map(change => change.kind + '@' + Math.round(change.elapsedMs) + 'ms')
+        .join(' · ');
+      info.append(changes);
+    }
     if (station.move.ok) {
       const revisit = document.createElement('button');
       revisit.type = 'button';
@@ -172,7 +188,14 @@ export class ReadingInstruments {
     field('export-walk').disabled = running;
     const progress = report.stations.length + ' / ' + report.order.length;
     if (running) {
-      field('walk-status').textContent = progress + ' completed · moving to ' + report.current;
+      const sampling = report.sampling;
+      if (sampling) {
+        const resetText = sampling.resets ? ' · ' + sampling.resets + ' reset' + (sampling.resets === 1 ? '' : 's') : '';
+        field('walk-status').textContent = progress + ' completed · holding ' + report.current +
+          ' · stable ' + sampling.stable + '/' + sampling.frames + resetText;
+      } else {
+        field('walk-status').textContent = progress + ' completed · moving to ' + report.current;
+      }
     } else {
       const detail = report.reason || report.summary.over + ' over budget';
       field('walk-status').textContent = report.status + ' · ' + progress + ' stations · ' + detail;

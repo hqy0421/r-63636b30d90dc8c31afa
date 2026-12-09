@@ -121,7 +121,9 @@
             <label class="field">Frames / stop<input type="number" id="frames" min="3" max="90" value="8" required></label>
             <label class="field">DOM limit<input type="number" id="max-nodes" min="12" max="5000" value="240" required></label>
             <label class="field">Frame limit, ms<input type="number" id="frame-ms" min="8" max="120" value="24" required></label>
+            <label class="field">Settle limit, ms<input type="number" id="station-ms" min="200" max="60000" step="100" value="8000" required></label>
           </div>
+          <p class="hint" id="walk-stability-hint">A station is recorded only after the configured frames stay unchanged; note expansions and width changes restart the wait. A station that never settles is reported incomplete after the settle limit and the walk ends.</p>
           <div class="button-group">
             <button class="accent-button" id="start-walk">Run walk</button>
             <button type="button" id="stop-walk" disabled>Stop</button>
